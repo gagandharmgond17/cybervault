@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberVault — Student Security Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN SYSTEM — Cyberpunk dark with acid green + electric red
+   ============================================================ */
+:root {
+  --bg:       #020409;
+  --bg2:      #050c14;
+  --bg3:      #0a1628;
+  --panel:    #060f1e;
+  --border:   #0d2137;
+  --green:    #00ff88;
+  --green2:   #00cc6a;
+  --red:      #ff2244;
+  --blue:     #00aaff;
+  --yellow:   #ffcc00;
+  --text:     #c8e0f0;
+  --muted:    #456080;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-hud:  'Orbitron', monospace;
+  --font-body: 'Rajdhani', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ---- CUSTOM CURSOR ---- */
+#cursor {
+  position: fixed; top: 0; left: 0; z-index: 9999;
+  pointer-events: none;
+}
+#cursor-ring {
+  width: 32px; height: 32px;
+  border: 1px solid var(--green);
+  border-radius: 50%;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: width .15s, height .15s, border-color .15s;
+}
+#cursor-dot {
+  width: 4px; height: 4px;
+  background: var(--green);
+  border-radius: 50%;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px var(--green);
+}
+body:has(a:hover) #cursor-ring,
+body:has(button:hover) #cursor-ring {
+  width: 48px; height: 48px;
+  border-color: var(--red);
+}
+
+/* ---- SCAN LINE OVERLAY ---- */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 9998;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,255,136,0.015) 2px,
+    rgba(0,255,136,0.015) 4px
+  );
+  pointer-events: none;
+}
+
+/* ---- NOISE TEXTURE ---- */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 9997;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  opacity: .5;
+}
+
+/* ---- SCROLLBAR ---- */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--green); }
+
+/* ============================================================
+   TOP NAV
+   ============================================================ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px;
+  height: 64px;
+  background: rgba(2,4,9,0.9);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  font-family: var(--font-hud);
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--green);
+  letter-spacing: 4px;
+  text-shadow: 0 0 20px rgba(0,255,136,0.5);
+  text-decoration: none;
+}
+
+.nav-logo span { color: var(--red); }
+
+.nav-links { display: flex; gap: 32px; align-items: center; }
+
+.nav-links a {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: color .2s;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute; bottom: -4px; left: 0; right: 0;
+  height: 1px; background: var(--green);
+  transform: scaleX(0);
+  transition: transform .2s;
+}
+.nav-links a:hover { color: var(--green); }
+.nav-links a:hover::after { transform: scaleX(1); }
+
+.nav-status {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+}
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ============================================================
+   HERO SECTION
+   ============================================================ */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 100px 40px 60px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Grid background */
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,255,136,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,136,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+}
+
+/* Corner decorations */
+.hero-corner {
+  position: absolute;
+  width: 80px; height: 80px;
+  border-color: var(--green);
+  border-style: solid;
+  opacity: .4;
+}
+.hero-corner.tl { top: 80px; left: 40px; border-width: 2px 0 0 2px; }
+.hero-corner.tr { top: 80px; right: 40px; border-width: 2px 2px 0 0; }
+.hero-corner.bl { bottom: 40px; left: 40px; border-width: 0 0 2px 2px; }
+.hero-corner.br { bottom: 40px; right: 40px; border-width: 0 2px 2px 0; }
+
+.hero-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeUp .6s ease forwards .2s;
+}
+
+.hero h1 {
+  font-family: var(--font-hud);
+  font-size: clamp(48px, 8vw, 96px);
+  font-weight: 900;
+  line-height: .95;
+  text-align: center;
+  letter-spacing: -2px;
+  margin-bottom: 8px;
+  opacity: 0;
+  animation: fadeUp .6s ease forwards .4s;
+}
+
+.hero h1 .line1 { color: #fff; display: block; }
+.hero h1 .line2 {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--green);
+  display: block;
+  text-shadow: none;
+}
+.hero h1 .accent { color: var(--green); }
+
+.hero-sub {
+  font-size: 18px;
+  color: var(--muted);
+  text-align: center;
+  max-width: 560px;
+  margin: 24px 0 48px;
+  opacity: 0;
+  animation: fadeUp .6s ease forwards .6s;
+  font-weight: 300;
+  letter-spacing: .5px;
+}
+
+.hero-btns {
+  display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+  opacity: 0;
+  animation: fadeUp .6s ease forwards .8s;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- BUTTONS ---- */
+.btn {
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 14px 32px;
+  border: none;
+  cursor: none;
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px;
+  transition: all .2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary {
+  background: var(--green);
+  color: #000;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+.btn-primary::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: white;
+  transform: translateX(-100%);
+  transition: transform .3s;
+  opacity: .15;
+}
+.btn-primary:hover { box-shadow: 0 0 30px rgba(0,255,136,0.5); }
+.btn-primary:hover::before { transform: translateX(100%); }
+
+.btn-outline {
+  background: transparent;
+  color: var(--green);
+  border: 1px solid var(--green);
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+.btn-outline:hover {
+  background: rgba(0,255,136,0.1);
+  box-shadow: 0 0 20px rgba(0,255,136,0.2);
+}
+
+/* ---- STATS ROW ---- */
+.stats-row {
+  display: flex; gap: 48px; margin-top: 80px;
+  opacity: 0; animation: fadeUp .6s ease forwards 1s;
+}
+.stat { text-align: center; }
+.stat-num {
+  font-family: var(--font-hud);
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--green);
+  text-shadow: 0 0 20px rgba(0,255,136,.4);
+}
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ============================================================
+   SECTION BASE
+   ============================================================ */
+section {
+  padding: 100px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.section-tag::before {
+  content: '';
+  display: inline-block;
+  width: 24px; height: 1px;
+  background: var(--green);
+}
+
+.section-title {
+  font-family: var(--font-hud);
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 900;
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+
+/* ============================================================
+   FEATURES GRID
+   ============================================================ */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2px;
+  margin-top: 60px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.feature-card {
+  background: var(--panel);
+  padding: 40px;
+  position: relative;
+  overflow: hidden;
+  transition: background .2s;
+}
+.feature-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--green);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .4s ease;
+}
+.feature-card:hover { background: var(--bg3); }
+.feature-card:hover::before { transform: scaleX(1); }
+
+.feature-icon {
+  width: 48px; height: 48px;
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  margin-bottom: 24px;
+  position: relative;
+}
+.feature-icon::after {
+  content: '';
+  position: absolute; inset: -4px;
+  border: 1px solid var(--green);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.feature-card:hover .feature-icon::after { opacity: .3; }
+
+.feature-title {
+  font-family: var(--font-hud);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #fff;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.feature-desc {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+.feature-badge {
+  display: inline-block;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--green);
+  background: rgba(0,255,136,.08);
+  border: 1px solid rgba(0,255,136,.2);
+  padding: 3px 10px;
+  letter-spacing: 1px;
+}
+
+/* ============================================================
+   DEMO / DASHBOARD PREVIEW
+   ============================================================ */
+.demo-section {
+  padding: 100px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.dashboard-mockup {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 60px;
+  position: relative;
+}
+
+.dash-titlebar {
+  background: var(--bg);
+  padding: 12px 20px;
+  display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.dash-dot { width: 10px; height: 10px; border-radius: 50%; }
+.dash-dot.r { background: var(--red); }
+.dash-dot.y { background: var(--yellow); }
+.dash-dot.g { background: var(--green); }
+.dash-url {
+  margin-left: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--bg3);
+  padding: 3px 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+.dash-body {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 480px;
+}
+
+.dash-sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+}
+
+.dash-user {
+  padding: 0 20px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.dash-avatar {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  border-radius: 2px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-hud);
+  font-size: 16px;
+  font-weight: 900;
+  color: #000;
+  margin-bottom: 10px;
+}
+.dash-username {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #fff;
+}
+.dash-role {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--green);
+  margin-top: 2px;
+}
+
+.dash-nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  cursor: none;
+  transition: all .15s;
+  position: relative;
+}
+.dash-nav-item:hover, .dash-nav-item.active {
+  color: var(--green);
+  background: rgba(0,255,136,.06);
+}
+.dash-nav-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 2px; background: var(--green);
+}
+.dash-nav-icon { font-size: 14px; width: 20px; text-align: center; }
+
+.dash-main { padding: 28px; overflow: hidden; }
+
+.dash-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.dash-title {
+  font-family: var(--font-hud);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #fff;
+}
+.dash-enc-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--green);
+  background: rgba(0,255,136,.1);
+  border: 1px solid rgba(0,255,136,.3);
+  padding: 4px 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+.enc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+
+/* vault items */
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.vault-item {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  padding: 16px;
+  position: relative;
+  cursor: none;
+  transition: border-color .15s;
+}
+.vault-item:hover { border-color: rgba(0,255,136,.3); }
+.vault-item-icon { font-size: 20px; margin-bottom: 8px; }
+.vault-item-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vault-item-meta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.vault-item-lock {
+  position: absolute; top: 10px; right: 10px;
+  font-size: 10px; color: var(--green);
+}
+
+.dash-activity {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  padding: 16px;
+}
+.activity-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+.activity-line {
+  display: flex; align-items: center; gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.activity-line:last-child { border-bottom: none; }
+.al-time { color: var(--muted); min-width: 50px; }
+.al-event { color: var(--text); flex: 1; }
+.al-status { color: var(--green); }
+.al-status.warn { color: var(--yellow); }
+
+/* ============================================================
+   PASSWORD MANAGER DEMO
+   ============================================================ */
+.pm-section {
+  padding: 0 40px 100px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.pm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--border);
+  margin-top: 60px;
+}
+
+.pm-panel {
+  background: var(--panel);
+  padding: 40px;
+}
+
+.pm-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.pm-entry {
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+  cursor: none;
+  position: relative;
+}
+.pm-entry:last-child { border-bottom: none; }
+.pm-entry:hover { padding-left: 8px; }
+.pm-entry:hover::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 2px; background: var(--green);
+}
+.pm-fav {
+  width: 32px; height: 32px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.pm-info { flex: 1; }
+.pm-site { font-family: var(--font-mono); font-size: 12px; color: #fff; }
+.pm-user { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+.pm-strength {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 2px 8px;
+}
+.pm-strength.strong { color: var(--green); background: rgba(0,255,136,.1); border: 1px solid rgba(0,255,136,.2); }
+.pm-strength.medium { color: var(--yellow); background: rgba(255,204,0,.1); border: 1px solid rgba(255,204,0,.2); }
+.pm-strength.weak   { color: var(--red); background: rgba(255,34,68,.1); border: 1px solid rgba(255,34,68,.2); }
+
+/* Generator */
+.gen-output {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: var(--green);
+  letter-spacing: 3px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  word-break: break-all;
+}
+.gen-copy {
+  font-size: 12px; color: var(--muted); cursor: none;
+  transition: color .15s;
+  white-space: nowrap; margin-left: 12px;
+}
+.gen-copy:hover { color: var(--green); }
+
+.gen-options {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-bottom: 20px;
+}
+.gen-option {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  cursor: none;
+}
+.gen-checkbox {
+  width: 14px; height: 14px;
+  border: 1px solid var(--green);
+  background: transparent;
+  appearance: none;
+  cursor: none;
+  position: relative;
+  flex-shrink: 0;
+}
+.gen-checkbox:checked { background: var(--green); }
+.gen-checkbox:checked::after {
+  content: '✓';
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; color: #000;
+}
+
+.gen-slider-wrap {
+  margin-bottom: 20px;
+}
+.gen-slider-label {
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--muted); margin-bottom: 8px;
+}
+.gen-slider-label span { color: var(--green); }
+input[type=range] {
+  width: 100%;
+  appearance: none;
+  height: 2px;
+  background: var(--border);
+  outline: none;
+  cursor: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px; height: 14px;
+  background: var(--green);
+  border-radius: 0;
+  cursor: none;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.strength-bar {
+  height: 3px;
+  background: var(--border);
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.strength-fill {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  transition: width .3s, background .3s;
+}
+
+/* ============================================================
+   ENCRYPTION EXPLAINER
+   ============================================================ */
+.enc-section {
+  padding: 0 40px 100px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.enc-flow {
+  display: flex; align-items: center; gap: 0;
+  margin-top: 60px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.enc-step {
+  flex: 1;
+  padding: 40px 32px;
+  border-right: 1px solid var(--border);
+  position: relative;
+}
+.enc-step:last-child { border-right: none; }
+
+.enc-step-num {
+  font-family: var(--font-hud);
+  font-size: 64px;
+  font-weight: 900;
+  color: rgba(0,255,136,.06);
+  position: absolute; top: 16px; right: 16px;
+  line-height: 1;
+}
+
+.enc-step-icon { font-size: 28px; margin-bottom: 16px; }
+.enc-step-title {
+  font-family: var(--font-hud);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #fff;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.enc-step-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.enc-algo {
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--green);
+  background: rgba(0,255,136,.06);
+  border: 1px solid rgba(0,255,136,.15);
+  padding: 4px 10px;
+  display: inline-block;
+}
+
+/* ============================================================
+   PRICING
+   ============================================================ */
+.pricing-section {
+  padding: 0 40px 100px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  background: var(--border);
+  margin-top: 60px;
+}
+
+.pricing-card {
+  background: var(--panel);
+  padding: 48px 36px;
+  position: relative;
+  overflow: hidden;
+}
+.pricing-card.featured {
+  background: var(--bg3);
+}
+.pricing-card.featured::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px; background: var(--green);
+}
+
+.pricing-plan {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+.pricing-featured-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: #000;
+  background: var(--green);
+  padding: 2px 8px;
+  letter-spacing: 1px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.pricing-price {
+  font-family: var(--font-hud);
+  font-size: 48px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.pricing-price sup { font-size: 20px; color: var(--green); vertical-align: top; margin-top: 8px; display: inline-block; }
+.pricing-price sub { font-family: var(--font-mono); font-size: 12px; color: var(--muted); vertical-align: bottom; }
+
+.pricing-desc {
+  font-size: 13px; color: var(--muted);
+  margin: 16px 0 32px;
+  font-weight: 300;
+}
+
+.pricing-features {
+  list-style: none;
+  display: flex; flex-direction: column; gap: 12px;
+  margin-bottom: 40px;
+}
+.pricing-features li {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  display: flex; align-items: center; gap: 10px;
+}
+.pricing-features li::before {
+  content: '→';
+  color: var(--green);
+  flex-shrink: 0;
+}
+.pricing-features li.dim { color: var(--muted); }
+.pricing-features li.dim::before { color: var(--muted); }
+
+/* ============================================================
+   FOOTER / CTA
+   ============================================================ */
+.cta-section {
+  padding: 100px 40px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+}
+.cta-section::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(0,255,136,.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.cta-title {
+  font-family: var(--font-hud);
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 16px;
+}
+.cta-title span { color: var(--green); }
+.cta-sub { font-size: 16px; color: var(--muted); margin-bottom: 40px; font-weight: 300; }
+
+footer {
+  padding: 32px 40px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.footer-logo {
+  font-family: var(--font-hud);
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--green);
+  letter-spacing: 3px;
+}
+.footer-logo span { color: var(--red); }
+.footer-copy {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+.footer-links {
+  display: flex; gap: 24px;
+}
+.footer-links a {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 1px;
+  transition: color .15s;
+}
+.footer-links a:hover { color: var(--green); }
+
+/* ============================================================
+   MODAL — Login / Signup
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(2,4,9,.9);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 440px;
+  padding: 48px;
+  position: relative;
+  transform: translateY(20px);
+  transition: transform .25s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+
+.modal::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px; background: var(--green);
+}
+
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: var(--muted);
+  background: none; border: none;
+  cursor: none;
+  transition: color .15s;
+}
+.modal-close:hover { color: var(--red); }
+
+.modal-title {
+  font-family: var(--font-hud);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #fff;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.modal-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 36px;
+}
+
+.form-group { margin-bottom: 20px; }
+.form-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.form-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 12px 16px;
+  outline: none;
+  transition: border-color .15s;
+}
+.form-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px rgba(0,255,136,.15);
+}
+.form-input::placeholder { color: var(--muted); }
+
+.form-2fa {
+  display: flex; gap: 8px; margin-bottom: 20px;
+}
+.form-2fa input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--green);
+  font-family: var(--font-hud);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  padding: 12px 0;
+  outline: none;
+  transition: border-color .15s;
+  width: 48px;
+}
+.form-2fa input:focus { border-color: var(--green); }
+
+.form-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.form-divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 24px 0;
+  font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+}
+.form-divider::before, .form-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+.modal-tabs {
+  display: flex; margin-bottom: 32px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-tab {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 8px 20px;
+  color: var(--muted);
+  background: none; border: none;
+  cursor: none;
+  transition: color .15s;
+  position: relative;
+}
+.modal-tab.active { color: var(--green); }
+.modal-tab.active::after {
+  content: '';
+  position: absolute; bottom: -1px; left: 0; right: 0;
+  height: 2px; background: var(--green);
+}
+
+/* ============================================================
+   LIVE TERMINAL WIDGET
+   ============================================================ */
+.terminal {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-top: 60px;
+  overflow: hidden;
+}
+.terminal-bar {
+  background: var(--bg2);
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.terminal-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  flex: 1;
+  text-align: center;
+}
+.terminal-body {
+  padding: 20px 24px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 2;
+  min-height: 200px;
+}
+.t-prompt { color: var(--green); }
+.t-cmd { color: #fff; }
+.t-output { color: var(--muted); }
+.t-success { color: var(--green); }
+.t-warn { color: var(--yellow); }
+.t-error { color: var(--red); }
+.t-cursor {
+  display: inline-block;
+  width: 8px; height: 14px;
+  background: var(--green);
+  animation: blink .8s step-end infinite;
+  vertical-align: middle;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ============================================================
+   SCROLL ANIMATIONS
+   ============================================================ */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .5s ease, transform .5s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor">
+  <div id="cursor-ring"></div>
+  <div id="cursor-dot"></div>
+</div>
+
+<!-- ============================================================
+     NAV
+     ============================================================ -->
+<nav>
+  <a href="#" class="nav-logo">CYBER<span>VAULT</span></a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#vault">Vault</a>
+    <a href="#security">Security</a>
+    <a href="#pricing">Pricing</a>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot"></div>
+    E2EE ACTIVE
+    <button class="btn btn-primary" style="padding:8px 20px;font-size:10px;margin-left:16px" onclick="openModal('login')">
+      ACCESS VAULT
+    </button>
+  </div>
+</nav>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<div class="hero" id="home">
+  <div class="hero-corner tl"></div>
+  <div class="hero-corner tr"></div>
+  <div class="hero-corner bl"></div>
+  <div class="hero-corner br"></div>
+
+  <div class="hero-tag">// Student Security Platform v2.1.0</div>
+
+  <h1>
+    <span class="line1">YOUR VAULT.</span>
+    <span class="line2">YOUR <span class="accent" style="-webkit-text-stroke:0">RULES.</span></span>
+  </h1>
+
+  <p class="hero-sub">
+    End-to-end encrypted storage for students. Notes, PDFs, passwords —
+    locked with military-grade AES-256. Nobody gets in but you.
+  </p>
+
+  <div class="hero-btns">
+    <button class="btn btn-primary" onclick="openModal('signup')">
+      ⚡ CREATE FREE VAULT
+    </button>
+    <button class="btn btn-outline" onclick="openModal('login')">
+      → ACCESS VAULT
+    </button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-num" data-count="48291">0</div>
+      <div class="stat-label">Students Protected</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" data-count="2">0</div>
+      <div class="stat-label">Breaches (Ever)</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" data-count="256">0</div>
+      <div class="stat-label">AES Bit Key</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" data-count="99">0</div>
+      <div class="stat-label">% Uptime</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     FEATURES
+     ============================================================ -->
+<section id="features">
+  <div class="reveal">
+    <div class="section-tag">01 / FEATURES</div>
+    <h2 class="section-title">Built for students.<br>Hardened for hackers.</h2>
+  </div>
+
+  <div class="features-grid reveal">
+    <div class="feature-card">
+      <div class="feature-icon">🔐</div>
+      <div class="feature-title">End-to-End Encryption</div>
+      <div class="feature-desc">Your master password never leaves your device. Files are encrypted client-side with AES-256-GCM before upload. Zero-knowledge architecture.</div>
+      <div class="feature-badge">AES-256-GCM</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📁</div>
+      <div class="feature-title">Secure File Vault</div>
+      <div class="feature-desc">Upload notes, PDFs, assignments. Each file gets its own encryption key. Share with time-limited, password-protected links.</div>
+      <div class="feature-badge">CHUNK ENCRYPTED</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🗝️</div>
+      <div class="feature-title">Password Manager</div>
+      <div class="feature-desc">Built-in vault for all your logins. Generates cryptographically strong passwords. Autofill via browser extension.</div>
+      <div class="feature-badge">PBKDF2 DERIVED</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🛡️</div>
+      <div class="feature-title">2FA Authentication</div>
+      <div class="feature-desc">TOTP-based two-factor. Supports hardware keys (YubiKey), authenticator apps, and backup codes stored offline.</div>
+      <div class="feature-badge">RFC 6238 TOTP</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔗</div>
+      <div class="feature-title">Secure Sharing</div>
+      <div class="feature-desc">Generate encrypted share links with expiry timers, view limits, and password gates. Revoke access instantly.</div>
+      <div class="feature-badge">EPHEMERAL KEYS</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Access Control</div>
+      <div class="feature-desc">Granular permissions per file. View-only, download, comment. Full audit trail of who accessed what and when.</div>
+      <div class="feature-badge">RBAC MODEL</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     DASHBOARD PREVIEW
+     ============================================================ -->
+<div class="demo-section" id="vault">
+  <div class="reveal">
+    <div class="section-tag">02 / INTERFACE</div>
+    <h2 class="section-title">Your vault. Visualised.</h2>
+  </div>
+
+  <div class="dashboard-mockup reveal">
+    <div class="dash-titlebar">
+      <div class="dash-dot r"></div>
+      <div class="dash-dot y"></div>
+      <div class="dash-dot g"></div>
+      <div class="dash-url">🔒 vault.cybervault.io/dashboard</div>
+    </div>
+    <div class="dash-body">
+      <div class="dash-sidebar">
+        <div class="dash-user">
+          <div class="dash-avatar">GS</div>
+          <div class="dash-username">gagan.singh</div>
+          <div class="dash-role">⚡ VAULT ACTIVE</div>
+        </div>
+        <div class="dash-nav-item active"><span class="dash-nav-icon">🏠</span> dashboard</div>
+        <div class="dash-nav-item"><span class="dash-nav-icon">📁</span> my files</div>
+        <div class="dash-nav-item"><span class="dash-nav-icon">🗝️</span> passwords</div>
+        <div class="dash-nav-item"><span class="dash-nav-icon">📝</span> notes</div>
+        <div class="dash-nav-item"><span class="dash-nav-icon">🔗</span> shared links</div>
+        <div class="dash-nav-item"><span class="dash-nav-icon">📊</span> audit log</div>
+        <div class="dash-nav-item" style="margin-top:auto"><span class="dash-nav-icon">⚙️</span> settings</div>
+      </div>
+      <div class="dash-main">
+        <div class="dash-header">
+          <div class="dash-title">SECURE VAULT</div>
+          <div class="dash-enc-badge">
+            <div class="enc-dot"></div>
+            E2EE ACTIVE — AES-256-GCM
+          </div>
+        </div>
+        <div class="vault-grid">
+          <div class="vault-item">
+            <div class="vault-item-lock">🔒</div>
+            <div class="vault-item-icon">📄</div>
+            <div class="vault-item-name">OS_Notes_Sem4.pdf</div>
+            <div class="vault-item-meta">2.4 MB · 2h ago</div>
+          </div>
+          <div class="vault-item">
+            <div class="vault-item-lock">🔒</div>
+            <div class="vault-item-icon">📝</div>
+            <div class="vault-item-name">Cryptography_Notes</div>
+            <div class="vault-item-meta">48 KB · yesterday</div>
+          </div>
+          <div class="vault-item">
+            <div class="vault-item-lock">🔒</div>
+            <div class="vault-item-icon">🖼️</div>
+            <div class="vault-item-name">ID_Card_Scan.png</div>
+            <div class="vault-item-meta">890 KB · 3d ago</div>
+          </div>
+          <div class="vault-item">
+            <div class="vault-item-lock">🔒</div>
+            <div class="vault-item-icon">📊</div>
+            <div class="vault-item-name">Research_Paper_v3</div>
+            <div class="vault-item-meta">1.1 MB · 5d ago</div>
+          </div>
+          <div class="vault-item">
+            <div class="vault-item-lock">🔒</div>
+            <div class="vault-item-icon">🔑</div>
+            <div class="vault-item-name">SSH_Keys_Backup</div>
+            <div class="vault-item-meta">4 KB · 1w ago</div>
+          </div>
+          <div class="vault-item" style="border-style:dashed;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:24px;">
+            +
+          </div>
+        </div>
+        <div class="dash-activity">
+          <div class="activity-title">RECENT ACTIVITY</div>
+          <div class="activity-line">
+            <span class="al-time">14:32</span>
+            <span class="al-event">File decrypted: OS_Notes_Sem4.pdf</span>
+            <span class="al-status">✓ OK</span>
+          </div>
+          <div class="activity-line">
+            <span class="al-time">11:15</span>
+            <span class="al-event">Share link accessed: Research_Paper</span>
+            <span class="al-status">✓ OK</span>
+          </div>
+          <div class="activity-line">
+            <span class="al-time">09:02</span>
+            <span class="al-event">Login from new device — verified 2FA</span>
+            <span class="al-status warn">⚠ NEW</span>
+          </div>
+          <div class="activity-line">
+            <span class="al-time">08:45</span>
+            <span class="al-event">Password updated: university.portal</span>
+            <span class="al-status">✓ OK</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     PASSWORD MANAGER
+     ============================================================ -->
+<div class="pm-section">
+  <div class="reveal">
+    <div class="section-tag">03 / PASSWORD MANAGER</div>
+    <h2 class="section-title">One vault.<br>Every password.</h2>
+  </div>
+
+  <div class="pm-grid reveal">
+    <div class="pm-panel">
+      <div class="pm-title">
+        STORED CREDENTIALS
+        <span style="color:var(--green)">12 entries</span>
+      </div>
+
+      <div class="pm-entry">
+        <div class="pm-fav">🎓</div>
+        <div class="pm-info">
+          <div class="pm-site">university.edu</div>
+          <div class="pm-user">gagan@university.edu</div>
+        </div>
+        <div class="pm-strength strong">STRONG</div>
+      </div>
+      <div class="pm-entry">
+        <div class="pm-fav">📧</div>
+        <div class="pm-info">
+          <div class="pm-site">gmail.com</div>
+          <div class="pm-user">g.singh.dev@gmail</div>
+        </div>
+        <div class="pm-strength strong">STRONG</div>
+      </div>
+      <div class="pm-entry">
+        <div class="pm-fav">🐙</div>
+        <div class="pm-info">
+          <div class="pm-site">github.com</div>
+          <div class="pm-user">gagansingh</div>
+        </div>
+        <div class="pm-strength strong">STRONG</div>
+      </div>
+      <div class="pm-entry">
+        <div class="pm-fav">🛒</div>
+        <div class="pm-info">
+          <div class="pm-site">amazon.in</div>
+          <div class="pm-user">gagan@gmail.com</div>
+        </div>
+        <div class="pm-strength medium">MEDIUM</div>
+      </div>
+      <div class="pm-entry">
+        <div class="pm-fav">📺</div>
+        <div class="pm-info">
+          <div class="pm-site">netflix.com</div>
+          <div class="pm-user">shared account</div>
+        </div>
+        <div class="pm-strength weak">WEAK</div>
+      </div>
+    </div>
+
+    <div class="pm-panel">
+      <div class="pm-title">PASSWORD GENERATOR</div>
+
+      <div class="gen-output" id="genOutput">
+        <span id="genPwd">Xk9#mP2$vL4@nQ7!</span>
+        <span class="gen-copy" onclick="copyPassword()">[ COPY ]</span>
+      </div>
+
+      <div class="strength-bar">
+        <div class="strength-fill" id="strengthFill" style="width:92%;background:var(--green)"></div>
+      </div>
+
+      <div class="gen-slider-wrap">
+        <div class="gen-slider-label">
+          Password length <span id="lenVal">16</span>
+        </div>
+        <input type="range" min="8" max="64" value="16" id="lenSlider" oninput="updateLen(this.value)">
+      </div>
+
+      <div class="gen-options">
+        <label class="gen-option">
+          <input type="checkbox" class="gen-checkbox" id="optUpper" checked> Uppercase A-Z
+        </label>
+        <label class="gen-option">
+          <input type="checkbox" class="gen-checkbox" id="optLower" checked> Lowercase a-z
+        </label>
+        <label class="gen-option">
+          <input type="checkbox" class="gen-checkbox" id="optNum" checked> Numbers 0-9
+        </label>
+        <label class="gen-option">
+          <input type="checkbox" class="gen-checkbox" id="optSym" checked> Symbols !@#$
+        </label>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="generatePassword()">
+        ⚡ GENERATE NEW PASSWORD
+      </button>
+
+      <div class="form-hint" style="margin-top:16px">
+        Entropy: <span id="entropyVal" style="color:var(--green)">105.1 bits</span> —
+        Time to crack: <span style="color:var(--green)">centuries</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     ENCRYPTION EXPLAINER
+     ============================================================ -->
+<div class="enc-section" id="security">
+  <div class="reveal">
+    <div class="section-tag">04 / SECURITY ARCHITECTURE</div>
+    <h2 class="section-title">Zero knowledge.<br>Zero compromise.</h2>
+  </div>
+
+  <div class="enc-flow reveal">
+    <div class="enc-step">
+      <div class="enc-step-num">01</div>
+      <div class="enc-step-icon">🔑</div>
+      <div class="enc-step-title">Key Derivation</div>
+      <div class="enc-step-desc">Your master password is stretched using PBKDF2 with 310,000 iterations and a random salt. Never stored or transmitted.</div>
+      <div class="enc-algo">PBKDF2-SHA256 · 310k iter</div>
+    </div>
+    <div class="enc-step">
+      <div class="enc-step-num">02</div>
+      <div class="enc-step-icon">📦</div>
+      <div class="enc-step-title">Client Encrypt</div>
+      <div class="enc-step-desc">Every file is encrypted in your browser before upload. A unique 256-bit key per file, wrapped by your derived key.</div>
+      <div class="enc-algo">AES-256-GCM · per-file key</div>
+    </div>
+    <div class="enc-step">
+      <div class="enc-step-num">03</div>
+      <div class="enc-step-icon">☁️</div>
+      <div class="enc-step-title">Encrypted Upload</div>
+      <div class="enc-step-desc">Only ciphertext reaches our servers. We store encrypted blobs with zero ability to read your data — ever.</div>
+      <div class="enc-algo">TLS 1.3 in transit</div>
+    </div>
+    <div class="enc-step">
+      <div class="enc-step-num">04</div>
+      <div class="enc-step-icon">🔓</div>
+      <div class="enc-step-title">Client Decrypt</div>
+      <div class="enc-step-desc">Decryption happens only in your browser using your local key. The plaintext never touches our servers.</div>
+      <div class="enc-algo">Web Crypto API</div>
+    </div>
+  </div>
+
+  <!-- Terminal widget -->
+  <div class="terminal reveal">
+    <div class="terminal-bar">
+      <div class="dash-dot r"></div>
+      <div class="dash-dot y"></div>
+      <div class="dash-dot g"></div>
+      <div class="terminal-title">cybervault — encryption engine</div>
+    </div>
+    <div class="terminal-body" id="termBody">
+      <div><span class="t-prompt">cv@vault:~$</span> <span class="t-cmd" id="termLine"></span><span class="t-cursor" id="termCursor"></span></div>
+      <div id="termOutput"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     PRICING
+     ============================================================ -->
+<div class="pricing-section" id="pricing">
+  <div class="reveal">
+    <div class="section-tag">05 / PRICING</div>
+    <h2 class="section-title">Start free.<br>Scale secure.</h2>
+  </div>
+
+  <div class="pricing-grid reveal">
+    <div class="pricing-card">
+      <div class="pricing-plan">FREE TIER</div>
+      <div class="pricing-price"><sup>₹</sup>0<sub>/mo</sub></div>
+      <div class="pricing-desc">Everything a student needs to get started securely.</div>
+      <ul class="pricing-features">
+        <li>1 GB encrypted storage</li>
+        <li>50 password entries</li>
+        <li>Basic 2FA (TOTP)</li>
+        <li>5 secure share links</li>
+        <li class="dim">No audit log</li>
+        <li class="dim">No hardware key</li>
+      </ul>
+      <button class="btn btn-outline" style="width:100%;justify-content:center" onclick="openModal('signup')">
+        GET STARTED
+      </button>
+    </div>
+
+    <div class="pricing-card featured">
+      <div class="pricing-plan">STUDENT PRO <span class="pricing-featured-badge">POPULAR</span></div>
+      <div class="pricing-price"><sup>₹</sup>99<sub>/mo</sub></div>
+      <div class="pricing-desc">Full security suite for serious students and developers.</div>
+      <ul class="pricing-features">
+        <li>25 GB encrypted storage</li>
+        <li>Unlimited passwords</li>
+        <li>2FA + YubiKey support</li>
+        <li>Unlimited share links</li>
+        <li>Full audit trail</li>
+        <li>Priority support</li>
+      </ul>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="openModal('signup')">
+        ⚡ START FREE TRIAL
+      </button>
+    </div>
+
+    <div class="pricing-card">
+      <div class="pricing-plan">TEAM / COLLEGE</div>
+      <div class="pricing-price"><sup>₹</sup>299<sub>/mo</sub></div>
+      <div class="pricing-desc">For study groups, project teams, college clubs.</div>
+      <ul class="pricing-features">
+        <li>100 GB shared storage</li>
+        <li>Up to 20 members</li>
+        <li>Role-based access control</li>
+        <li>Shared password vaults</li>
+        <li>Admin dashboard</li>
+        <li>API access</li>
+      </ul>
+      <button class="btn btn-outline" style="width:100%;justify-content:center" onclick="openModal('signup')">
+        CONTACT SALES
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     CTA
+     ============================================================ -->
+<div class="cta-section">
+  <div class="reveal">
+    <h2 class="cta-title">Your data.<br><span>Yours alone.</span></h2>
+    <p class="cta-sub">Join 48,000+ students who stopped trusting Google Drive with their private files.</p>
+    <button class="btn btn-primary" style="font-size:14px;padding:18px 48px" onclick="openModal('signup')">
+      ⚡ CREATE YOUR FREE VAULT
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="footer-logo">CYBER<span>VAULT</span></div>
+  <div class="footer-copy">© 2025 CYBERVAULT · ZERO KNOWLEDGE · E2EE</div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Security</a>
+    <a href="#">Docs</a>
+    <a href="#">GitHub</a>
+  </div>
+</footer>
+
+<!-- ============================================================
+     MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+
+    <div class="modal-tabs">
+      <button class="modal-tab active" id="tabLogin" onclick="switchTab('login')">LOGIN</button>
+      <button class="modal-tab" id="tabSignup" onclick="switchTab('signup')">SIGN UP</button>
+    </div>
+
+    <!-- Login form -->
+    <div id="formLogin">
+      <div class="modal-title">ACCESS VAULT</div>
+      <div class="modal-sub">// Authenticate to decrypt your vault</div>
+      <div class="form-group">
+        <label class="form-label">Email address</label>
+        <input class="form-input" type="email" placeholder="you@university.edu">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Master password</label>
+        <input class="form-input" type="password" placeholder="Never stored on server">
+      </div>
+      <div id="twofa-section" style="display:none">
+        <div class="form-label" style="margin-bottom:12px">2FA Code</div>
+        <div class="form-2fa">
+          <input type="text" maxlength="1" oninput="nextInput(this)">
+          <input type="text" maxlength="1" oninput="nextInput(this)">
+          <input type="text" maxlength="1" oninput="nextInput(this)">
+          <input type="text" maxlength="1" oninput="nextInput(this)">
+          <input type="text" maxlength="1" oninput="nextInput(this)">
+          <input type="text" maxlength="1" oninput="nextInput(this)">
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:16px" onclick="handleLogin()">
+        → DECRYPT & ENTER
+      </button>
+      <div class="form-hint" style="text-align:center">
+        Your master password derives your encryption key locally. We never see it.
+      </div>
+    </div>
+
+    <!-- Signup form -->
+    <div id="formSignup" style="display:none">
+      <div class="modal-title">CREATE VAULT</div>
+      <div class="modal-sub">// Initialize your encrypted vault</div>
+      <div class="form-group">
+        <label class="form-label">Full name</label>
+        <input class="form-input" type="text" placeholder="Gagan Singh">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email address</label>
+        <input class="form-input" type="email" placeholder="you@university.edu">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Master password</label>
+        <input class="form-input" type="password" placeholder="Min 12 chars — never stored" id="signupPwd" oninput="checkPwdStrength(this.value)">
+        <div class="strength-bar" style="margin-top:8px">
+          <div class="strength-fill" id="signupStrength" style="width:0%;background:var(--red)"></div>
+        </div>
+        <div class="form-hint" id="signupStrengthLabel">Enter a master password</div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:16px" onclick="handleSignup()">
+        ⚡ INITIALIZE VAULT
+      </button>
+      <div class="form-hint" style="text-align:center">
+        Your vault key is derived from your password. We store zero plaintext data.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// ---- CURSOR ----
+const ring = document.getElementById('cursor-ring');
+const dot  = document.getElementById('cursor-dot');
+document.addEventListener('mousemove', e => {
+  ring.style.left = e.clientX + 'px';
+  ring.style.top  = e.clientY + 'px';
+  dot.style.left  = e.clientX + 'px';
+  dot.style.top   = e.clientY + 'px';
+});
+
+// ---- SCROLL REVEAL ----
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ---- COUNT UP ANIMATION ----
+function countUp(el, target, duration = 1500) {
+  const start = Date.now();
+  const isZero = target === 0;
+  const step = () => {
+    const elapsed = Date.now() - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const val = Math.round(eased * target);
+    el.textContent = isZero ? '0' : val.toLocaleString();
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+
+const statObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const target = parseInt(e.target.dataset.count);
+      countUp(e.target, target);
+      statObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('[data-count]').forEach(el => statObs.observe(el));
+
+// ---- PASSWORD GENERATOR ----
+function generatePassword() {
+  const len = parseInt(document.getElementById('lenSlider').value);
+  const upper = document.getElementById('optUpper').checked;
+  const lower = document.getElementById('optLower').checked;
+  const num   = document.getElementById('optNum').checked;
+  const sym   = document.getElementById('optSym').checked;
+
+  let chars = '';
+  if (upper) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  if (lower) chars += 'abcdefghijklmnopqrstuvwxyz';
+  if (num)   chars += '0123456789';
+  if (sym)   chars += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+  if (!chars) chars = 'abcdefghijklmnopqrstuvwxyz';
+
+  const arr = new Uint8Array(len);
+  crypto.getRandomValues(arr);
+  const pwd = Array.from(arr).map(b => chars[b % chars.length]).join('');
+  document.getElementById('genPwd').textContent = pwd;
+
+  const entropy = Math.log2(Math.pow(chars.length, len));
+  document.getElementById('entropyVal').textContent = entropy.toFixed(1) + ' bits';
+
+  const pct = Math.min((entropy / 128) * 100, 100);
+  const fill = document.getElementById('strengthFill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 80 ? 'var(--green)' : pct > 50 ? 'var(--yellow)' : 'var(--red)';
+}
+
+function updateLen(v) {
+  document.getElementById('lenVal').textContent = v;
+  generatePassword();
+}
+
+function copyPassword() {
+  const pwd = document.getElementById('genPwd').textContent;
+  navigator.clipboard.writeText(pwd).then(() => {
+    const el = document.querySelector('.gen-copy');
+    el.textContent = '[ COPIED! ]';
+    el.style.color = 'var(--green)';
+    setTimeout(() => { el.textContent = '[ COPY ]'; el.style.color = ''; }, 1500);
+  });
+}
+
+// ---- MODAL ----
+function openModal(tab) {
+  document.getElementById('modalOverlay').classList.add('open');
+  switchTab(tab || 'login');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+function closeModalOnBg(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+function switchTab(tab) {
+  document.getElementById('formLogin').style.display  = tab === 'login'  ? 'block' : 'none';
+  document.getElementById('formSignup').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('tabLogin').classList.toggle('active',  tab === 'login');
+  document.getElementById('tabSignup').classList.toggle('active', tab === 'signup');
+}
+
+function handleLogin() {
+  const twofa = document.getElementById('twofa-section');
+  if (twofa.style.display === 'none') {
+    twofa.style.display = 'block';
+    twofa.querySelector('input').focus();
+  } else {
+    closeModal();
+    // In a real app, decrypt vault here
+  }
+}
+
+function handleSignup() {
+  closeModal();
+}
+
+function nextInput(el) {
+  if (el.value && el.nextElementSibling) el.nextElementSibling.focus();
+}
+
+function checkPwdStrength(pwd) {
+  let score = 0;
+  if (pwd.length >= 12) score += 25;
+  if (pwd.length >= 16) score += 15;
+  if (/[A-Z]/.test(pwd)) score += 15;
+  if (/[a-z]/.test(pwd)) score += 15;
+  if (/[0-9]/.test(pwd)) score += 15;
+  if (/[^a-zA-Z0-9]/.test(pwd)) score += 15;
+  const fill = document.getElementById('signupStrength');
+  const label = document.getElementById('signupStrengthLabel');
+  fill.style.width = score + '%';
+  if (score < 30) { fill.style.background = 'var(--red)'; label.textContent = '⚠ Weak — add length, symbols, numbers'; label.style.color = 'var(--red)'; }
+  else if (score < 70) { fill.style.background = 'var(--yellow)'; label.textContent = '~ Medium — could be stronger'; label.style.color = 'var(--yellow)'; }
+  else { fill.style.background = 'var(--green)'; label.textContent = '✓ Strong — good master password'; label.style.color = 'var(--green)'; }
+}
+
+// ---- TERMINAL ANIMATION ----
+const termLines = [
+  { cmd: 'cybervault init --algo AES-256-GCM', delay: 500,
+    out: ['[✓] Generating vault keypair...', '[✓] Salt generated: 32 bytes (CSPRNG)', '[✓] PBKDF2 iterations: 310,000', '[✓] Vault initialized. Encryption active.'] },
+  { cmd: 'cybervault encrypt notes.pdf', delay: 3000,
+    out: ['[*] Deriving file key from master key...', '[*] Encrypting: notes.pdf (2.4 MB)...', '[✓] Ciphertext written: notes.pdf.cv', '[✓] File key wrapped and stored. Original cleared.'] },
+  { cmd: 'cybervault share notes.pdf.cv --expires 24h', delay: 5500,
+    out: ['[*] Generating ephemeral share keypair...', '[✓] Share link: https://vault.cv/s/xK9mP2vL4nQ7...', '[✓] Expires: 24 hours from now', '[✓] Max views: unlimited (set --views N to limit)'] },
+];
+
+let termIdx = 0;
+
+function typeText(el, text, speed, cb) {
+  let i = 0;
+  const iv = setInterval(() => {
+    el.textContent += text[i++];
+    if (i >= text.length) { clearInterval(iv); if (cb) cb(); }
+  }, speed);
+}
+
+function runTermLine(idx) {
+  if (idx >= termLines.length) { setTimeout(() => { document.getElementById('termOutput').innerHTML = ''; termIdx = 0; runTermLine(0); }, 3000); return; }
+  const line = termLines[idx];
+  const cmdEl = document.getElementById('termLine');
+  cmdEl.textContent = '';
+  typeText(cmdEl, line.cmd, 40, () => {
+    const out = document.getElementById('termOutput');
+    line.out.forEach((o, i) => {
+      setTimeout(() => {
+        const div = document.createElement('div');
+        div.className = o.startsWith('[✓]') ? 't-success' : o.startsWith('[*]') ? 't-output' : 't-output';
+        div.textContent = o;
+        out.appendChild(div);
+      }, 400 + i * 300);
+    });
+    setTimeout(() => { runTermLine(idx + 1); }, line.out.length * 300 + 1200);
+  });
+}
+
+setTimeout(() => runTermLine(0), 1000);
+
+// ---- KEYBOARD ESC ----
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
